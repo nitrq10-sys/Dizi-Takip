@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<!--
+╔══════════════════════════════════════════════════════════════════╗
+║                        DİZİ TAKİP v4.0                          ║
+║                  © 2026 KemaL Arda — Tüm hakları saklıdır       ║
+║                                                                  ║
+║  Bu yazılım kişisel kullanım için geliştirilmiştir.              ║
+║  İzinsiz kopyalanması, dağıtılması veya değiştirilmesi           ║
+║  yasaktır.                                                       ║
+╚══════════════════════════════════════════════════════════════════╝
+-->
+
+<!--
+  ╔══════════════════════════════════════════════════════════════╗
+  ║           DİZİ TAKİP — Kişisel Dizi Takip Uygulaması        ║
+  ║                                                              ║
+  ║  © 2026 KemaL Arda. Tüm hakları saklıdır.                   ║
+  ║  Bu yazılım kişisel kullanım için geliştirilmiştir.          ║
+  ║  İzinsiz ticari kullanım ve dağıtım yasaktır.                ║
+  ║                                                              ║
+  ║  Geliştirici : KemaL Arda                                    ║
+  ║  Yıl         : 2026                                          ║
+  ║  Versiyon    : 4.0                                           ║
+  ║  API         : TVMaze (ücretsiz) / TMDB (opsiyonel)          ║
+  ╚══════════════════════════════════════════════════════════════╝
+-->
+<!--
+  ╔══════════════════════════════════════════════════════════════╗
+  ║              DİZİ TAKİP — TV Series Tracker                 ║
+  ║                                                              ║
+  ║  © 2026 KemaL Arda — Tüm hakları saklıdır.                  ║
+  ║  Kişisel kullanım amaçlı geliştirilmiştir.                  ║
+  ║                                                              ║
+  ║  Veriler tarayıcının localStorage'ında saklanır.             ║
+  ║  TVMaze API (ücretsiz) ve TMDB API (opsiyonel)               ║
+  ║  kullanılmaktadır.                                           ║
+  ╚══════════════════════════════════════════════════════════════╝
+-->
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dizi Takip</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080810;--panel:#0f0f1a;--panel2:#16162a;--border:#252540;
+  --accent:#f0522a;--accent2:#ffb347;--new:#00e5a0;
+  --text:#eeeef8;--muted:#6060a0;--watched:#22c55e;--archive:#7c6fcd;
+  --shadow:0 12px 48px rgba(0,0,0,.8);
+  --font:'Outfit',sans-serif;--disp:'Bebas Neue',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;}
+body{background:var(--bg);color:var(--text);font-family:var(--font);display:flex;flex-direction:column;}
+
+/* ── HEADER ── */
+header{display:flex;align-items:center;gap:9px;padding:8px 14px;background:rgba(15,15,26,.98);border-bottom:1px solid var(--border);flex-shrink:0;z-index:200;}
+.logo{font-family:var(--disp);font-size:22px;letter-spacing:3px;white-space:nowrap;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.url-row{display:flex;gap:6px;flex:1;max-width:480px;}
+input[type=text]{flex:1;background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:7px 11px;border-radius:8px;font-family:var(--font);font-size:13px;outline:none;transition:border-color .2s;}
+input[type=text]:focus{border-color:var(--accent);}
+input[type=text]::placeholder{color:var(--muted);}
+.btn{background:var(--accent);color:#fff;border:none;padding:7px 13px;border-radius:8px;font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;transition:filter .2s,transform .1s;white-space:nowrap;}
+.btn:hover{filter:brightness(1.15);}
+.btn:active{transform:scale(.97);}
+.btn-g{background:transparent;border:1px solid var(--border);color:var(--muted);padding:7px 10px;border-radius:8px;font-family:var(--font);font-size:12px;cursor:pointer;transition:all .2s;white-space:nowrap;}
+.btn-g:hover{border-color:var(--accent);color:var(--accent);}
+#scanBtn{border-color:rgba(0,229,160,.4);color:var(--new);}
+#scanBtn:hover{background:rgba(0,229,160,.06);border-color:var(--new);}
+#scanBtn.scanning{animation:blink 1s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.45}}
+.sep{width:1px;height:20px;background:var(--border);}
+
+/* ── MAIN TABS ── */
+.main-tabs{display:flex;gap:0;background:rgba(15,15,26,.98);border-bottom:1px solid var(--border);flex-shrink:0;padding:0 14px;}
+.mtab{padding:8px 16px;font-size:12px;font-weight:600;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;transition:all .18s;font-family:var(--font);}
+.mtab:hover{color:var(--text);}
+.mtab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.mtab.cal{}.mtab.stat{}.mtab.arch{color:var(--archive);}
+.mtab.arch.active{color:var(--archive);border-bottom-color:var(--archive);}
+
+/* ── BODY AREA ── */
+.tab-body{display:flex;flex:1;overflow:hidden;}
+.tab-page{display:none;flex:1;overflow:hidden;}
+.tab-page.active{display:flex;}
+
+/* ── LEFT PANEL ── */
+.lpanel{width:255px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;transition:width .25s ease;position:relative;}
+.lpanel.collapsed{width:50px;}
+.lpanel.collapsed .lhdr-text,.lpanel.collapsed .swrap,.lpanel.collapsed .sinfo,.lpanel.collapsed .snew,.lpanel.collapsed .sdel,.lpanel.collapsed .smeta,.lpanel.collapsed .sname{display:none!important;}
+.lpanel.collapsed .sitem{justify-content:center;padding:8px 4px;}
+.lpanel.collapsed .lhdr{justify-content:center;padding:9px 4px;}
+.lpanel.collapsed #sc{display:none;}
+/* resize handle */
+.lpanel-handle{position:absolute;top:0;right:-4px;width:8px;height:100%;cursor:col-resize;z-index:50;display:flex;align-items:center;justify-content:center;}
+.lpanel-handle::after{content:'';display:block;width:3px;height:40px;background:var(--border);border-radius:2px;transition:background .2s,height .2s;}
+.lpanel-handle:hover::after,.lpanel-handle.dragging::after{background:var(--accent);height:60px;}
+/* toggle button */
+.lpanel-toggle{position:absolute;top:50%;right:-12px;transform:translateY(-50%);width:22px;height:44px;background:var(--panel2);border:1px solid var(--border);border-radius:0 8px 8px 0;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted);z-index:51;transition:all .2s;user-select:none;}
+.lpanel-toggle:hover{background:var(--panel);color:var(--accent);border-color:var(--accent);}
+.lhdr{padding:9px 11px 7px;font-family:var(--disp);font-size:11px;letter-spacing:2px;color:var(--muted);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.swrap{padding:7px 9px;border-bottom:1px solid var(--border);flex-shrink:0;position:relative;}
+.swrap input{width:100%;background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:5px 26px 5px 9px;border-radius:7px;font-family:var(--font);font-size:12px;outline:none;transition:border-color .2s;}
+.swrap input:focus{border-color:var(--accent);}
+.swrap input::placeholder{color:var(--muted);}
+.sclear{position:absolute;right:14px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px;display:none;}
+.sclear.show{display:block;}
+.slist{flex:1;overflow-y:auto;padding:4px 0;}
+.slist::-webkit-scrollbar{width:3px;}
+.slist::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+.sitem{display:flex;align-items:center;gap:8px;padding:6px 9px;cursor:pointer;border-left:3px solid transparent;transition:background .15s,border-color .15s;position:relative;}
+.sitem:hover{background:var(--panel2);}
+.sitem.active{background:var(--panel2);border-left-color:var(--accent);}
+.sitem.arch-item{opacity:.6;}
+.sitem.arch-item.active{border-left-color:var(--archive);}
+.sthumb{width:34px;height:50px;border-radius:5px;object-fit:cover;flex-shrink:0;border:1px solid var(--border);}
+.sthumb-i{width:34px;height:50px;border-radius:5px;background:var(--panel2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-family:var(--disp);font-size:12px;color:var(--accent);flex-shrink:0;}
+.sinfo{flex:1;min-width:0;}
+.sname{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.smeta{font-size:10px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.snew{width:7px;height:7px;border-radius:50%;background:var(--new);flex-shrink:0;box-shadow:0 0 5px var(--new);}
+.sdel{background:none;border:none;color:var(--muted);cursor:pointer;font-size:11px;opacity:0;transition:opacity .15s;padding:2px 3px;}
+.sitem:hover .sdel{opacity:1;}
+.sdel:hover{color:#ef4444;}
+.no-res{padding:16px;text-align:center;color:var(--muted);font-size:11px;}
+
+/* ── RIGHT / DETAIL ── */
+.rpanel{flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative;}
+.backdrop{position:absolute;inset:0;background-size:cover;background-position:center 20%;opacity:0;transition:opacity .7s;pointer-events:none;}
+.backdrop::after{content:'';position:absolute;inset:0;background:linear-gradient(to bottom,rgba(8,8,16,.5) 0%,rgba(8,8,16,.82) 35%,rgba(8,8,16,.97) 70%);}
+.rcontent{position:relative;z-index:2;display:flex;flex-direction:column;height:100%;overflow:hidden;}
+.rhdr{padding:12px 18px 8px;flex-shrink:0;}
+.rtitle{font-family:var(--disp);font-size:30px;letter-spacing:3px;line-height:1;text-shadow:0 2px 16px rgba(0,0,0,.9);}
+.rtagline{font-size:11px;color:rgba(238,238,248,.45);margin-top:2px;font-style:italic;}
+.rstats{display:flex;gap:12px;align-items:center;margin-top:6px;flex-wrap:wrap;}
+.rstat{font-size:12px;color:var(--muted);}
+.rstat b{color:var(--text);font-weight:600;}
+.progwrap{width:120px;height:3px;background:var(--border);border-radius:2px;overflow:hidden;}
+.progfill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px;transition:width .4s;}
+
+/* Stars */
+.stars{display:flex;gap:3px;align-items:center;}
+.star{font-size:16px;cursor:pointer;transition:transform .1s;line-height:1;}
+.star:hover{transform:scale(1.2);}
+.star.on{filter:none;}
+.star.off{filter:grayscale(1) opacity(.35);}
+
+/* Banners */
+.banner{display:none;align-items:center;gap:8px;margin:0 18px 6px;padding:7px 11px;border-radius:8px;font-size:12px;flex-shrink:0;}
+.banner.show{display:flex;}
+.banner.new-b{background:rgba(0,229,160,.07);border:1px solid rgba(0,229,160,.25);color:var(--new);}
+.banner.upd-b{background:rgba(240,82,42,.06);border:1px solid rgba(240,82,42,.25);color:var(--accent);}
+.bdot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.banner.new-b .bdot{background:var(--new);box-shadow:0 0 8px var(--new);}
+.banner.upd-b .bdot{background:var(--accent);box-shadow:0 0 8px var(--accent);}
+
+/* Season tabs */
+.stabs{display:flex;gap:2px;padding:0 18px;border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap;background:rgba(8,8,16,.55);}
+.stab{padding:6px 12px;border-radius:6px 6px 0 0;font-size:12px;font-weight:600;cursor:pointer;background:transparent;color:var(--muted);border:1px solid transparent;border-bottom:none;transition:all .18s;font-family:var(--font);margin-bottom:-1px;}
+.stab:hover{color:var(--text);}
+.stab.active{background:var(--bg);border-color:var(--border);color:var(--accent);}
+.stab.hn{color:var(--new);}
+.stab.add{color:var(--accent);opacity:.6;}
+
+/* Toolbar */
+.toolbar{display:flex;gap:5px;align-items:center;padding:6px 18px;border-bottom:1px solid var(--border);flex-shrink:0;background:rgba(8,8,16,.5);}
+.toolbar span{font-size:11px;color:var(--muted);flex:1;}
+.tsm{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:4px 9px;border-radius:6px;font-size:11px;cursor:pointer;font-family:var(--font);transition:all .18s;}
+.tsm:hover{border-color:var(--accent);color:var(--accent);}
+.tsm.g:hover{border-color:var(--watched);color:var(--watched);}
+.tsm.resume{background:rgba(0,229,160,.1);border:1px solid rgba(0,229,160,.3);color:var(--new);font-weight:600;}
+.tsm.resume:hover{background:rgba(0,229,160,.18);}
+.tsm.arch-btn{border-color:rgba(124,111,205,.4);color:var(--archive);}
+.tsm.arch-btn:hover{background:rgba(124,111,205,.1);}
+
+/* Episode grid */
+.egw{flex:1;overflow-y:auto;padding:10px 18px 18px;}
+.egw::-webkit-scrollbar{width:4px;}
+.egw::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+.egrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;}
+.ec{aspect-ratio:1;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;border:1px solid var(--border);background:rgba(15,15,26,.72);backdrop-filter:blur(4px);transition:all .18s;position:relative;gap:1px;}
+.ec:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 5px 16px rgba(240,82,42,.2);}
+.ec.w{background:rgba(34,197,94,.07);border-color:rgba(34,197,94,.3);}
+.ec.w:hover{border-color:var(--watched);box-shadow:0 5px 16px rgba(34,197,94,.2);transform:translateY(-2px);}
+.ec.nw{border-color:rgba(0,229,160,.4);}
+.ec.nw:hover{border-color:var(--new);box-shadow:0 5px 16px rgba(0,229,160,.2);}
+.enum{font-family:var(--disp);font-size:19px;line-height:1;color:var(--muted);}
+.ec.w .enum{color:var(--watched);}
+.ec.nw .enum{color:var(--new);}
+.elbl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;}
+.echk{position:absolute;top:4px;right:4px;width:12px;height:12px;border-radius:50%;background:var(--watched);display:none;align-items:center;justify-content:center;font-size:7px;font-weight:700;}
+.ec.w .echk{display:flex;}
+.newdot{position:absolute;top:4px;left:4px;width:5px;height:5px;border-radius:50%;background:var(--new);box-shadow:0 0 5px var(--new);display:none;}
+.ec.nw .newdot{display:block;}
+.enote-dot{position:absolute;bottom:4px;right:4px;width:5px;height:5px;border-radius:50%;background:var(--accent2);display:none;}
+
+/* Notes panel inside detail */
+.notes-area{padding:8px 18px 14px;flex-shrink:0;border-top:1px solid var(--border);}
+.notes-row{display:flex;gap:8px;align-items:flex-start;}
+.notes-row textarea{flex:1;background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:8px;font-family:var(--font);font-size:12px;outline:none;resize:none;height:60px;transition:border-color .2s;}
+.notes-row textarea:focus{border-color:var(--accent);}
+.notes-row textarea::placeholder{color:var(--muted);}
+.notes-row button{background:var(--panel2);border:1px solid var(--border);color:var(--muted);padding:6px 10px;border-radius:8px;font-size:11px;cursor:pointer;transition:all .2s;font-family:var(--font);}
+.notes-row button:hover{border-color:var(--accent2);color:var(--accent2);}
+
+/* ── EMPTY STATE ── */
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--muted);}
+.ei{font-size:48px;opacity:.2;}
+.et{font-family:var(--disp);font-size:18px;letter-spacing:2px;}
+.es{font-size:12px;opacity:.55;text-align:center;max-width:240px;line-height:1.6;}
+
+/* ── CALENDAR TAB ── */
+.cal-page{flex:1;overflow-y:auto;padding:20px 24px;}
+.cal-page::-webkit-scrollbar{width:4px;}
+.cal-page::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+.cal-week{margin-bottom:28px;}
+.cal-week-title{font-family:var(--disp);font-size:16px;letter-spacing:2px;color:var(--muted);margin-bottom:10px;}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+.cal-day{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:8px 6px;min-height:70px;}
+.cal-day-head{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:5px;}
+.cal-day-num{font-family:var(--disp);font-size:18px;color:var(--text);margin-bottom:6px;}
+.cal-day.today .cal-day-num{color:var(--accent);}
+.cal-day.today{border-color:rgba(240,82,42,.4);}
+.cal-ep{background:var(--panel2);border-radius:5px;padding:3px 5px;font-size:10px;margin-bottom:3px;cursor:pointer;transition:background .15s;border-left:2px solid var(--new);}
+.cal-ep:hover{background:var(--border);}
+.cal-ep.watched{border-left-color:var(--watched);opacity:.5;}
+.cal-empty{color:var(--muted);font-size:11px;text-align:center;padding:20px;opacity:.5;}
+
+/* ── STATS TAB ── */
+.stats-page{flex:1;overflow-y:auto;padding:20px 24px;}
+.stats-page::-webkit-scrollbar{width:4px;}
+.stats-page::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:24px;}
+.stat-card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;}
+.stat-card .val{font-family:var(--disp);font-size:32px;letter-spacing:2px;color:var(--accent);}
+.stat-card .lbl{font-size:11px;color:var(--muted);margin-top:4px;}
+.stat-sec{margin-bottom:24px;}
+.stat-sec h3{font-family:var(--disp);font-size:15px;letter-spacing:2px;color:var(--muted);margin-bottom:12px;}
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:7px;}
+.bar-row .br-name{font-size:12px;width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0;}
+.bar-track{flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden;}
+.bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:3px;transition:width .6s;}
+.bar-fill.green{background:linear-gradient(90deg,var(--watched),#16a34a);}
+.bar-row .br-val{font-size:11px;color:var(--muted);width:40px;text-align:right;flex-shrink:0;}
+.rated-row{display:flex;align-items:center;gap:8px;padding:8px;background:var(--panel);border-radius:8px;margin-bottom:6px;}
+.rated-row img,.rated-row .ri{width:28px;height:40px;border-radius:4px;object-fit:cover;flex-shrink:0;background:var(--panel2);}
+.rated-row .ri{display:flex;align-items:center;justify-content:center;font-family:var(--disp);font-size:10px;color:var(--accent);}
+
+/* ── ARCHIVE TAB ── */
+.arch-page{flex:1;overflow:hidden;display:flex;}
+.arch-left{width:255px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+.arch-right{flex:1;overflow:hidden;display:flex;flex-direction:column;}
+.arch-list{flex:1;overflow-y:auto;padding:4px 0;}
+.arch-list::-webkit-scrollbar{width:3px;}
+.arch-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+.arch-lhdr{padding:10px 11px 8px;font-family:var(--disp);font-size:11px;letter-spacing:2px;color:var(--archive);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:16px;right:16px;background:var(--panel2);border:1px solid var(--border);border-left:3px solid var(--accent);padding:9px 14px;border-radius:10px;font-size:12px;box-shadow:var(--shadow);transform:translateY(70px);opacity:0;transition:all .3s ease;z-index:9999;max-width:280px;}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast.ok{border-left-color:var(--watched);}
+.toast.tl{border-left-color:var(--new);}
+
+/* ── OVERLAYS ── */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.82);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;z-index:5000;opacity:0;pointer-events:none;transition:opacity .2s;}
+.ov.show{opacity:1;pointer-events:all;}
+.modal{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px;max-width:460px;width:92%;box-shadow:var(--shadow);transform:translateY(14px);transition:transform .2s;}
+.ov.show .modal{transform:translateY(0);}
+.modal h2{font-family:var(--disp);font-size:18px;letter-spacing:2px;color:var(--accent);margin-bottom:10px;}
+.modal p{font-size:12px;color:var(--muted);margin-bottom:8px;line-height:1.6;}
+.modal textarea{width:100%;height:130px;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:9px;border-radius:8px;font-family:monospace;font-size:11px;resize:vertical;outline:none;margin-bottom:10px;}
+.mbtns{display:flex;gap:8px;justify-content:flex-end;}
+
+/* Settings modal */
+.setting-row{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.setting-row label{font-size:12px;color:var(--muted);min-width:120px;}
+.setting-row input{flex:1;font-size:12px;padding:7px 10px;}
+.setting-row .hint{font-size:10px;color:var(--muted);margin-top:3px;}
+.key-status{font-size:11px;padding:3px 8px;border-radius:5px;font-weight:600;}
+.key-status.ok{background:rgba(34,197,94,.12);color:var(--watched);}
+.key-status.no{background:rgba(96,96,160,.12);color:var(--muted);}
+
+/* Save path */
+.save-path{font-family:monospace;font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:7px 11px;color:var(--accent2);margin:6px 0 12px;word-break:break-all;line-height:1.5;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">▶ DİZİ TAKİP</div>
+  <div class="url-row">
+    <input id="urlInput" type="text" placeholder="URL yapıştır veya dizi adı yaz → Enter">
+    <button class="btn" onclick="addUrl()">Ekle</button>
+  </div>
+  <div class="sep"></div>
+  <button class="btn-g" onclick="openBulk()">📥 Toplu Aktar</button>
+  <button class="btn-g" id="scanBtn" onclick="scanAll()">⟳ Yeni Bölüm Tara</button>
+  <div class="sep"></div>
+  <button class="btn-g" onclick="importJSON()">⬆ Yükle</button>
+  <button class="btn-g" onclick="openSave()">💾 Yedekle</button>
+  <button class="btn-g" onclick="openSettings()">⚙ Ayarlar</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" onchange="handleImport(event)">
+</header>
+
+<!-- Main navigation tabs -->
+<div class="main-tabs">
+  <div class="mtab active" onclick="showTab('main')" id="t-main">📺 Diziler</div>
+  <div class="mtab cal" onclick="showTab('cal')" id="t-cal">📅 Takvim</div>
+  <div class="mtab stat" onclick="showTab('stat')" id="t-stat">📊 İstatistik</div>
+  <div class="mtab arch" onclick="showTab('arch')" id="t-arch">🗂 Arşiv</div>
+</div>
+
+<div class="tab-body">
+
+  <!-- ── MAIN TAB ── -->
+  <div class="tab-page active" id="page-main">
+    <div class="lpanel" id="lpanel">
+      <div class="lpanel-handle" id="lpanelHandle"></div>
+      <div class="lpanel-toggle" id="lpanelToggle" onclick="togglePanel()" title="Daralt / Genişlet">‹</div>
+      <div class="lhdr">
+        <span class="lhdr-text">DİZİLER</span>
+        <span id="sc" style="color:var(--accent);font-size:12px;font-family:var(--font);font-weight:700;">0</span>
+      </div>
+      <div class="swrap">
+        <input id="searchInput" type="text" placeholder="🔍  Dizi ara..." oninput="filterList(this.value)">
+        <button class="sclear" id="sclear" onclick="clearSearch()">✕</button>
+      </div>
+      <div class="slist" id="slist"></div>
+    </div>
+    <div class="rpanel" id="rpanel">
+      <div class="backdrop" id="backdrop"></div>
+      <div class="rcontent" id="rcontent">
+        <div class="empty"><div class="ei">🎬</div><div class="et">Dizi Seç</div><div class="es">Soldan bir dizi seç veya URL ekle</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CALENDAR TAB ── -->
+  <div class="tab-page" id="page-cal" style="flex-direction:column;">
+    <div class="cal-page" id="calContent"></div>
+  </div>
+
+  <!-- ── STATS TAB ── -->
+  <div class="tab-page" id="page-stat" style="flex-direction:column;">
+    <div class="stats-page" id="statsContent"></div>
+  </div>
+
+  <!-- ── ARCHIVE TAB ── -->
+  <div class="tab-page" id="page-arch">
+    <div class="arch-left">
+      <div class="arch-lhdr"><span>ARŞİV</span><span id="archCount" style="font-family:var(--font);font-size:12px;font-weight:700;">0</span></div>
+      <div class="arch-list" id="archList"></div>
+    </div>
+    <div class="arch-right">
+      <div id="archDetail">
+        <div class="empty" style="flex:1;display:flex;"><div class="ei">🗂</div><div class="et">Arşiv Seç</div><div class="es">Arşivlenmiş bir dizi seç</div></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+<div style="position:fixed;bottom:6px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--border);pointer-events:none;z-index:1;letter-spacing:1px;white-space:nowrap;">© 2026 KemaL Arda — Dizi Takip v4.0</div>
+
+<!-- Bulk modal -->
+
+<!-- Name search modal -->
+<div class="ov" id="nameSearchOv">
+  <div class="modal" style="max-width:520px;">
+    <h2>🔍 Dizi Ara</h2>
+    <div style="display:flex;gap:8px;margin-bottom:12px;">
+      <input id="nameSearchInput" type="text" placeholder="Dizi adı yazın..." style="flex:1;" oninput="clearTimeout(window._nst);window._nst=setTimeout(()=>doNameSearch(this.value),400)">
+      <button class="btn" onclick="doNameSearch(document.getElementById('nameSearchInput').value)">Ara</button>
+    </div>
+    <div id="nameSearchResults" style="max-height:340px;overflow-y:auto;"></div>
+    <div class="mbtns" style="margin-top:10px;"><button class="btn-g" onclick="closeNameSearch()">Kapat</button></div>
+  </div>
+</div>
+
+<div class="ov" id="bulkOv">
+  <div class="modal">
+    <h2>📥 Toplu URL Aktar</h2>
+    <p>Her satıra bir URL. Bölüm eklendiğinde önceki tüm bölümler otomatik izlendi sayılır.</p>
+    <textarea id="bulkTxt" placeholder="https://dizimag4.co/gotham/4-sezon-5-bolum...&#10;https://sezonlukdizi.net/supernatural/13-sezon-8-bolum..."></textarea>
+    <div class="mbtns"><button class="btn-g" onclick="closeBulk()">İptal</button><button class="btn" onclick="doBulk()">Aktar</button></div>
+  </div>
+</div>
+
+<!-- Save modal -->
+<div class="ov" id="saveOv">
+  <div class="modal">
+    <h2>💾 Yedekle</h2>
+    <p>Farklı Kaydet — Chrome/Edge'de dosya konumunu seçebilirsiniz.</p>
+    <div class="setting-row" style="margin-bottom:4px;">
+      <label>Dosya adı</label>
+      <input id="saveName" type="text" value="dizi-takip-yedek.json" oninput="document.getElementById('savePath').textContent=this.value">
+    </div>
+    <div class="save-path" id="savePath">dizi-takip-yedek.json</div>
+    <div class="mbtns"><button class="btn-g" onclick="closeSave()">İptal</button><button class="btn" onclick="doSave()">Kaydet</button></div>
+  </div>
+</div>
+
+<!-- Settings modal -->
+<div class="ov" id="settingsOv">
+  <div class="modal">
+    <h2>⚙ Ayarlar</h2>
+    <div class="setting-row">
+      <label>TMDB API Key</label>
+      <input id="tmdbKey" type="text" placeholder="Yapıştır..." oninput="onKeyInput()">
+      <span class="key-status" id="keyStatus">—</span>
+    </div>
+    <p class="hint" style="font-size:11px;color:var(--muted);margin-bottom:12px;">
+      Key varsa TMDB kullanılır (Türkçe başlık + özet). Yoksa TVMaze ile devam edilir.<br>
+      <a href="https://www.themoviedb.org/settings/api" target="_blank" style="color:var(--accent);">themoviedb.org → Ayarlar → API → Developer Key (ücretsiz)</a>
+    </p>
+    <div class="setting-row">
+      <label>Dil</label>
+      <select id="tmdbLang" style="flex:1;background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:8px;font-family:var(--font);font-size:13px;outline:none;">
+        <option value="tr-TR">Türkçe (tr-TR)</option>
+        <option value="en-US">English (en-US)</option>
+      </select>
+    </div>
+    <div class="mbtns"><button class="btn-g" onclick="closeSettings()">İptal</button><button class="btn" onclick="saveSettings()">Kaydet</button></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// DB & SETTINGS
+// ═══════════════════════════════════════
+let db={};
+try{db=JSON.parse(localStorage.getItem('dzt6')||'{}');}catch(e){}
+let cfg={tmdbKey:'',lang:'tr-TR'};
+try{cfg=Object.assign(cfg,JSON.parse(localStorage.getItem('dzt6cfg')||'{}'));}catch(e){}
+
+let sel=null,selSzn=null,selArch=null,searchQ='';
+
+function save(){localStorage.setItem('dzt6',JSON.stringify(db));}
+function saveCfg(){localStorage.setItem('dzt6cfg',JSON.stringify(cfg));}
+
+// ═══════════════════════════════════════
+// URL PARSER
+// ═══════════════════════════════════════
+function parseUrl(raw){
+  raw=(raw||'').trim();
+  if(!raw||raw==='http://dizipub.com/')return null;
+  let path;
+  try{path=new URL(raw).pathname;}catch(e){path=raw;}
+  path=path.toLowerCase().replace(/\/+$/,'');
+  let slug,season,ep;
+  let m;
+  m=path.match(/\/dizi\/([^\/]+?)(?:-izle-?\d+)?\/sezon[-_]?(\d+)\/bolum[-_]?(\d+)/i);
+  if(m){slug=cs(m[1]);season=+m[2];ep=+m[3];}
+  if(!slug){m=path.match(/\/([^\/]+)\/(\d+)-sezon[-_]?(\d+)-bolum/i);if(m){slug=cs(m[1]);season=+m[2];ep=+m[3];}}
+  if(!slug){m=path.match(/\/bolum\/(.+?)-(\d+)-sezon-(\d+)-bolum/i);if(m){slug=cs(m[1]);season=+m[2];ep=+m[3];}}
+  if(!slug){m=path.match(/\/([a-z][a-z0-9-]+?)-(\d+)-sezon[-_]?(\d+)-bolum/i);if(m){slug=cs(m[1]);season=+m[2];ep=+m[3];}}
+  if(!slug){m=path.match(/\/([^\/]+)\/(\d+)-sezon[-_]?(\d+)/i);if(m){slug=cs(m[1]);season=+m[2];ep=+m[3];}}
+  if(!slug){m=path.match(/([a-z][a-z0-9-]+)-(\d+)-sezon-(\d+)-bolum/i);if(m){slug=cs(m[1]);season=+m[2];ep=+m[3];}}
+  if(!slug){m=path.match(/\/video\/([a-z][a-z0-9-]+?)-(\d+)-bolum/i);if(m){slug=cs(m[1]);season=1;ep=+m[2];}}
+  if(!slug){m=path.match(/\/([a-z][a-z0-9-]+?)-1-sezon-(\d+)-bolum/i);if(m){slug=cs(m[1]);season=1;ep=+m[2];}}
+  if(!slug||!season||!ep)return null;
+  return{slug,season,episode:ep,name:stn(slug)};
+}
+function cs(s){return s.replace(/-izle.*$/i,'').replace(/-\d+$/i,'').replace(/^dizi-/i,'').toLowerCase().trim();}
+function stn(s){return s.split('-').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ');}
+function pad(n){return String(n).padStart(2,'0');}
+
+// Status badge: Ended=red, Running=green, else yellow
+function statusBadgeHtml(status){
+  if(!status)return '';
+  const st=status.toLowerCase();
+  let col,label;
+  if(st==='ended'||st==='canceled'||st==='cancelled'){col='#ef4444';label='Final';}
+  else if(st==='running'||st==='continuing'){col='var(--watched)';label='Devam';}
+  else if(st==='in development'){col='var(--accent2)';label='Geliyor';}
+  else{col='var(--accent2)';label=status;}
+  return '<span style="font-size:9px;font-weight:700;color:'+col+';margin-left:4px;vertical-align:middle;">● '+label+'</span>';
+}
+
+// ═══════════════════════════════════════
+// ADD EPISODE  (fix: season N ep M → all S1..SN-1 fully watched, S=N ep 1..M watched)
+// ═══════════════════════════════════════
+function addUrl(){
+  const inp=document.getElementById('urlInput');
+  const raw=inp.value.trim();
+  if(!raw)return;
+  // Try as URL first
+  const p=parseUrl(raw);
+  if(p){
+    const k=addEp(p.slug,p.name,p.season,p.episode);
+    inp.value='';
+    renderList();sel=k;selSzn=p.season;renderRight();fetchInfo(k);
+    return;
+  }
+  // Not a URL — treat as show name search
+  if(!raw.includes('/')){
+    inp.value='';
+    openNameSearch(raw);
+    return;
+  }
+  toast('❌ URL tanınamadı — dizi adı da girebilirsiniz');
+}
+
+// ═══════════════════════════════════════
+// SEARCH BY SHOW NAME
+// ═══════════════════════════════════════
+let nameSearchResults=[];
+
+async function openNameSearch(query){
+  const ov=document.getElementById('nameSearchOv');
+  const inp=document.getElementById('nameSearchInput');
+  const res=document.getElementById('nameSearchResults');
+  inp.value=query||'';
+  res.innerHTML='<div style="text-align:center;color:var(--muted);padding:20px;font-size:12px;">Aranıyor...</div>';
+  ov.classList.add('show');
+  if(query)await doNameSearch(query);
+  else res.innerHTML='';
+  setTimeout(()=>inp.focus(),100);
+}
+
+function closeNameSearch(){document.getElementById('nameSearchOv').classList.remove('show');}
+
+async function doNameSearch(q){
+  if(!q||!q.trim())return;
+  const res=document.getElementById('nameSearchResults');
+  res.innerHTML='<div style="text-align:center;color:var(--muted);padding:20px;font-size:12px;">Aranıyor...</div>';
+  try{
+    let shows=[];
+    if(cfg.tmdbKey){
+      const r=await fetch(TMDB+'/search/tv?api_key='+cfg.tmdbKey+'&language='+(cfg.lang||'tr-TR')+'&query='+encodeURIComponent(q));
+      const d=await r.json();
+      shows=(d.results||[]).slice(0,8).map(function(s){return{
+        id:'tmdb_'+s.id,name:s.name,year:(s.first_air_date||'').slice(0,4),
+        poster:s.poster_path?'https://image.tmdb.org/t/p/w92'+s.poster_path:null,
+        overview:s.overview||'',src:'tmdb',tmdbId:s.id
+      };});
+    }else{
+      const r=await fetch(MAZE+'/search/shows?q='+encodeURIComponent(q));
+      const d=await r.json();
+      shows=(d||[]).slice(0,8).map(function(x){return{
+        id:'maze_'+x.show.id,name:x.show.name,
+        year:(x.show.premiered||'').slice(0,4),
+        poster:x.show.image?x.show.image.medium:null,
+        overview:(x.show.summary||'').replace(/<[^>]+>/g,''),
+        src:'maze',mazeId:x.show.id
+      };});
+    }
+    nameSearchResults=shows;
+    if(!shows.length){
+      res.innerHTML='<div style="text-align:center;color:var(--muted);padding:20px;font-size:12px;">Sonuç bulunamadı</div>';
+      return;
+    }
+    var html='';
+    for(var i=0;i<shows.length;i++){
+      var s=shows[i];
+      var init=(s.name||'?').split(' ').slice(0,2).map(function(w){return w[0]||'';}).join('').toUpperCase();
+      var imgHtml=s.poster
+        ?'<img src="'+s.poster+'" style="width:36px;height:52px;border-radius:4px;object-fit:cover;flex-shrink:0;border:1px solid var(--border);">'
+        :'<div style="width:36px;height:52px;border-radius:4px;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-family:var(--disp);font-size:11px;color:var(--accent);flex-shrink:0;">'+init+'</div>';
+      var alreadyAdded=Object.values(db).some(function(d){return(d.tvmazeName||d.name).toLowerCase()===s.name.toLowerCase();});
+      var badge=alreadyAdded
+        ?'<span style="font-size:10px;color:var(--watched);white-space:nowrap;">✓ Listede</span>'
+        :'<span style="font-size:10px;color:var(--accent);white-space:nowrap;">+ Ekle</span>';
+      var yr=s.year?(' <span style="color:var(--muted);font-size:11px;font-weight:400;">('+s.year+')</span>'):'';
+      var ov=s.overview?s.overview.slice(0,80)+(s.overview.length>80?'…':''):'';
+      html+='<div class="nsitem" onclick="addFromSearch('+i+')" style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;margin-bottom:4px;border:1px solid transparent;" onmouseover="this.style.background=\'var(--panel2)\'" onmouseout="this.style.background=\'\'">'+imgHtml+'<div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+s.name+yr+'</div><div style="font-size:10px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+ov+'</div></div>'+badge+'</div>';
+    }
+    res.innerHTML=html;
+  }catch(e){
+    res.innerHTML='<div style="text-align:center;color:#ef4444;padding:20px;font-size:12px;">Arama başarısız: '+e.message+'</div>';
+  }
+}
+
+async function addFromSearch(idx){
+  const s=nameSearchResults[idx];
+  if(!s)return;
+  closeNameSearch();
+  const slug=s.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  const k=findKey(slug)||slug;
+  if(!db[k]){db[k]={name:s.name,slug,seasons:{},newEps:{},rating:0,notes:'',archived:false};}
+  // Pre-fill metadata
+  if(s.src==='tmdb'){db[k].tmdbId=s.tmdbId;db[k].poster=s.poster;db[k].overview=s.overview;}
+  else{db[k].tvmazeId=s.mazeId;db[k].poster=s.poster;db[k].overview=s.overview;}
+  db[k].tvmazeName=s.name;
+  save();renderList();
+  sel=k;selSzn=1;
+  renderRight();
+  toast('✅ '+s.name+' eklendi — bölüm bilgisi çekiliyor...','ok');
+  await fetchInfo(k);
+}
+
+
+function addEp(slug,name,season,episode,quiet=false){
+  let k=findKey(slug);
+  if(!k){k=slug;db[k]={name,slug,seasons:{},newEps:{},rating:0,notes:'',archived:false};}
+  if(!db[k].newEps)db[k].newEps={};
+  if(!db[k].seasons)db[k].seasons={};
+
+  // _watchedUpTo: used by API sync to auto-mark episodes
+  // { 1:'all', 2:'all', ..., N: episodeNumber }
+  if(!db[k]._watchedUpTo)db[k]._watchedUpTo={};
+  for(let s=1;s<season;s++){
+    // Only upgrade, never downgrade
+    if(db[k]._watchedUpTo[s]!=='all')db[k]._watchedUpTo[s]='all';
+    if(!db[k].seasons[s])db[k].seasons[s]={};
+    // Mark any already-populated episodes watched
+    for(const e of Object.keys(db[k].seasons[s])){
+      if(e!=='_prevSeason')db[k].seasons[s][e]=true;
+    }
+  }
+  // Current season: take max so repeated adds don't go backwards
+  const prevMark=db[k]._watchedUpTo[season];
+  if(typeof prevMark!=='number'||episode>prevMark)db[k]._watchedUpTo[season]=episode;
+  if(!db[k].seasons[season])db[k].seasons[season]={};
+  for(let e=1;e<=episode;e++)db[k].seasons[season][e]=true;
+
+  save();
+  if(!quiet)toast('✅ '+db[k].name+' S'+pad(season)+'E'+pad(episode)+' eklendi','ok');
+  return k;
+}
+
+function findKey(slug){
+  if(db[slug])return slug;
+  const n=slug.replace(/-izle.*/i,'').replace(/-\d+$/,'').toLowerCase();
+  for(const k of Object.keys(db)){
+    if(k.replace(/-izle.*/i,'').replace(/-\d+$/,'').toLowerCase()===n)return k;
+  }
+  return null;
+}
+
+// ═══════════════════════════════════════
+// TOGGLE EPISODE — marks previous seasons + episodes too
+// ═══════════════════════════════════════
+function toggleEp(ep){
+  if(!sel||!selSzn)return;
+  const series=db[sel];
+  const curSeason=series.seasons[selSzn];
+  const nowWatched=!curSeason[ep];
+  if(nowWatched){
+    // Current season: 1..ep
+    for(let e=1;e<=ep;e++){curSeason[e]=true;if(series.newEps)delete series.newEps[selSzn+"_"+e];}
+    // All previous seasons: mark everything watched
+    const allSns=Object.keys(series.seasons).map(Number).sort((a,b)=>a-b);
+    for(const sn of allSns){
+      if(sn>=selSzn)break;
+      const sd=series.seasons[sn];
+      const nums=Object.keys(sd).filter(x=>x!="_prevSeason").map(Number);
+      if(!nums.length)continue;
+      const mx=Math.max(...nums);
+      for(let e=1;e<=mx;e++){sd[e]=true;if(series.newEps)delete series.newEps[sn+"_"+e];}
+    }
+  }else{
+    curSeason[ep]=false;
+  }
+  save();renderList();renderRight();
+}
+
+// ═══════════════════════════════════════
+// API — TMDB (if key) or TVMaze fallback
+// ═══════════════════════════════════════
+const MAZE='https://api.tvmaze.com';
+const TMDB='https://api.themoviedb.org/3';
+
+async function fetchInfo(k){
+  if(!db[k])return;
+  if(cfg.tmdbKey)await fetchTMDB(k);
+  else await fetchMaze(k);
+}
+
+async function fetchTMDB(k){
+  try{
+    const lang=cfg.lang||'tr-TR';
+    const r=await fetch(`${TMDB}/search/tv?api_key=${cfg.tmdbKey}&language=${lang}&query=${encodeURIComponent(db[k].name)}`);
+    const d=await r.json();
+    if(!d.results?.length)return await fetchMaze(k);
+    const sh=d.results[0];
+    db[k].tmdbId=sh.id;
+    db[k].tvmazeName=sh.name;
+    db[k].poster=sh.poster_path?`https://image.tmdb.org/t/p/w185${sh.poster_path}`:null;
+    db[k].backdrop=sh.backdrop_path?`https://image.tmdb.org/t/p/w780${sh.backdrop_path}`:null;
+    db[k].overview=sh.overview||'';
+    db[k].network='';
+    db[k].status='';
+    // get details
+    const r2=await fetch(`${TMDB}/tv/${sh.id}?api_key=${cfg.tmdbKey}&language=${lang}`);
+    const d2=await r2.json();
+    db[k].network=d2.networks?.[0]?.name||'';
+    db[k].status=d2.status||'';
+    db[k].nextEp=d2.next_episode_to_air?`S${pad(d2.next_episode_to_air.season_number)}E${pad(d2.next_episode_to_air.episode_number)}`:null;
+    db[k].nextEpDate=d2.next_episode_to_air?.air_date||null;
+    db[k].nextEpName=d2.next_episode_to_air?.name||'';
+    // Populate aired episodes per season
+    await syncTMDBEpisodes(k,d2,lang);
+    save();renderList();if(sel===k)renderRight();
+  }catch(e){await fetchMaze(k);}
+}
+
+async function syncTMDBEpisodes(k,showData,lang){
+  const today=new Date();
+  if(!db[k].newEps)db[k].newEps={};
+  const numSeasons=showData.number_of_seasons||0;
+  for(let sn=1;sn<=numSeasons;sn++){
+    try{
+      const r=await fetch(`${TMDB}/tv/${db[k].tmdbId}/season/${sn}?api_key=${cfg.tmdbKey}&language=${lang}`);
+      const sd=await r.json();
+      if(!db[k].seasons[sn])db[k].seasons[sn]={};
+      // Remove placeholder flag
+      delete db[k].seasons[sn]._prevSeason;
+      for(const ep of (sd.episodes||[])){
+        if(!ep.air_date||new Date(ep.air_date)>today)continue;
+        const e=ep.episode_number;
+        const wup=db[k]._watchedUpTo||{};
+        const shouldWatch=(wup[sn]==='all')||(typeof wup[sn]==='number'&&e<=wup[sn]);
+        if(db[k].seasons[sn][e]===undefined){
+          db[k].seasons[sn][e]=shouldWatch?true:false;
+          if(!shouldWatch)db[k].newEps[sn+'_'+e]=true;
+        } else if(!db[k].seasons[sn][e]&&shouldWatch){
+          db[k].seasons[sn][e]=true;
+        }
+      }
+    }catch(e){}
+  }
+}
+
+async function fetchMaze(k){
+  if(db[k].tvmazeId){await fetchMazeEps(k);return;}
+  try{
+    const r=await fetch(`${MAZE}/search/shows?q=${encodeURIComponent(db[k].name)}`);
+    const res=await r.json();
+    if(!res.length)return;
+    const sh=res[0].show;
+    db[k].tvmazeId=sh.id;
+    db[k].poster=sh.image?.medium||sh.image?.original||null;
+    db[k].backdrop=sh.image?.original||sh.image?.medium||null;
+    db[k].network=sh.network?.name||sh.webChannel?.name||'';
+    db[k].status=sh.status||'';
+    db[k].tvmazeName=sh.name;
+    save();renderList();if(sel===k)renderRight();
+    await fetchMazeEps(k);
+  }catch(e){}
+}
+
+async function fetchMazeEps(k){
+  const id=db[k]?.tvmazeId;if(!id)return;
+  try{
+    const r2=await fetch(`${MAZE}/shows/${id}?embed=nextepisode`);
+    const d2=await r2.json();
+    const ne=d2._embedded?.nextepisode;
+    db[k].nextEp=ne?`S${pad(ne.season)}E${pad(ne.number)}`:null;
+    db[k].nextEpDate=ne?.airdate||null;
+    db[k].nextEpName=ne?.name||'';
+    const r=await fetch(`${MAZE}/shows/${id}/episodes`);
+    const eps=await r.json();
+    const today=new Date();
+    if(!db[k].newEps)db[k].newEps={};
+    let added=0;
+    for(const ep of eps){
+      if(!ep.airdate||new Date(ep.airdate)>today)continue;
+      const s=ep.season,e=ep.number;
+      if(!db[k].seasons[s])db[k].seasons[s]={};
+      // Determine if this ep should be pre-marked watched based on _watchedUpTo
+      const wup=db[k]._watchedUpTo||{};
+      const shouldWatch=(wup[s]==='all')||(typeof wup[s]==='number'&&e<=wup[s]);
+      if(db[k].seasons[s][e]===undefined){
+        db[k].seasons[s][e]=shouldWatch?true:false;
+        if(!shouldWatch){db[k].newEps[s+'_'+e]=true;added++;}
+      } else if(!db[k].seasons[s][e]&&shouldWatch){
+        // episode exists as false but should be watched
+        db[k].seasons[s][e]=true;
+      }
+    }
+    if(added>0)toast(`🟢 ${db[k].tvmazeName||db[k].name}: ${added} yeni bölüm eklendi`,'tl');
+    save();renderList();if(sel===k)renderRight();
+    if(db[k].tvmazeId&&db[k].airingEps===undefined){
+      // store airing dates for calendar
+      db[k].airingEps=eps.filter(e=>e.airdate).map(e=>({s:e.season,e:e.number,d:e.airdate,n:e.name}));
+      save();
+    }
+  }catch(e){}
+}
+
+async function scanAll(){
+  const btn=document.getElementById('scanBtn');
+  btn.classList.add('scanning');btn.textContent='⟳ Taranıyor...';
+  const keys=Object.keys(db).filter(k=>!db[k].archived);
+  for(const k of keys)await fetchInfo(k);
+  btn.classList.remove('scanning');btn.textContent='⟳ Yeni Bölüm Tara';
+  toast('🔍 Tarama tamamlandı','tl');
+  renderList();if(sel)renderRight();renderCalendar();renderStats();
+}
+
+function isAired(k){if(!db[k].nextEpDate)return false;return new Date(db[k].nextEpDate)<=new Date();}
+function isNew(k,s,e){return!!(db[k].newEps&&db[k].newEps[`${s}_${e}`]);}
+function sznHasNew(k,s){return Object.keys(db[k].newEps||{}).some(x=>{const[ss,ee]=x.split('_').map(Number);return ss===s&&!db[k].seasons[s]?.[ee];});}
+function fmtDate(d){try{return new Date(d).toLocaleDateString('tr-TR',{day:'numeric',month:'long'});}catch(e){return d||'';}}
+
+// ═══════════════════════════════════════
+// STATS HELPERS
+// ═══════════════════════════════════════
+function getStats(k){
+  let total=0,watched=0;
+  for(const[sn,ep]of Object.entries(db[k].seasons)){
+    const nums=Object.keys(ep).filter(x=>x!=='_prevSeason').map(Number);
+    if(!nums.length)continue;
+    const mx=Math.max(...nums);
+    for(let e=1;e<=mx;e++){total++;if(ep[e])watched++;}
+  }
+  return{total,watched};
+}
+
+// ═══════════════════════════════════════
+// RENDER LEFT LIST
+// ═══════════════════════════════════════
+function renderList(){
+  const el=document.getElementById('slist');
+  let keys=Object.keys(db).sort((a,b)=>(db[a].tvmazeName||db[a].name).localeCompare(db[b].tvmazeName||db[b].name,'tr'));
+  const activeCount=keys.filter(k=>!db[k].archived).length;
+  document.getElementById('sc').textContent=activeCount;
+  if(searchQ){const q=searchQ.toLowerCase();keys=keys.filter(k=>(db[k].tvmazeName||db[k].name).toLowerCase().includes(q));}
+  if(!keys.length){el.innerHTML=`<div class="no-res">${searchQ?'Sonuç yok.':'Dizi yok — URL ekle!'}</div>`;return;}
+  el.innerHTML=keys.map(k=>{
+    const s=db[k],{total,watched}=getStats(k);
+    const pct=total>0?Math.round(watched/total*100):0;
+    const aired=isAired(k);
+    const hasNew=Object.values(s.newEps||{}).some(Boolean);
+    const init=s.name.split(' ').slice(0,2).map(w=>w[0]||'').join('').toUpperCase();
+    const thumb=s.poster?`<img class="sthumb" src="${s.poster}" onerror="this.style.display='none';this.nextSibling.style.display='flex'" loading="lazy"><div class="sthumb-i" style="display:none">${init}</div>`:`<div class="sthumb-i">${init}</div>`;
+    const nextStr=s.nextEp?`<div class="smeta" style="color:${aired?'var(--new)':'var(--muted)'};">${aired?'🟢':'📅'} ${s.nextEp}${s.nextEpDate?' · '+s.nextEpDate:''}</div>`:'';
+    const stars=s.rating?'⭐'.repeat(s.rating):'';
+    const statusBadge=statusBadgeHtml(s.status);
+    const archBadge=s.archived?'<span style="font-size:9px;background:rgba(124,111,205,.2);color:var(--archive);border-radius:4px;padding:1px 5px;flex-shrink:0;">🗂 ARŞİV</span>':'';
+    return`<div class="sitem ${sel===k?'active':''} ${s.archived?'arch-item':''}" onclick="selectS('${k}')">
+      ${thumb}
+      <div class="sinfo">
+        <div class="sname" title="${s.tvmazeName||s.name}">${s.tvmazeName||s.name} ${statusBadge}</div>
+        <div class="smeta">${watched}/${total} · %${pct}${stars?' · '+stars:''}</div>
+        ${nextStr}
+        ${archBadge}
+      </div>
+      ${(aired||hasNew)?'<div class="snew"></div>':''}
+      <button class="sdel" onclick="delS(event,'${k}')">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function filterList(v){searchQ=v;document.getElementById('sclear').classList.toggle('show',!!v);renderList();}
+function clearSearch(){document.getElementById('searchInput').value='';filterList('');}
+
+function delS(e,k){e.stopPropagation();if(!confirm(`"${db[k].name}" silinsin mi?`))return;delete db[k];save();if(sel===k){sel=null;selSzn=null;renderEmpty();}renderList();}
+
+// ═══════════════════════════════════════
+// RIGHT PANEL
+// ═══════════════════════════════════════
+function selectS(k){
+  sel=k;
+  const sns=Object.keys(db[k].seasons).map(Number).sort((a,b)=>a-b);
+  selSzn=sns[sns.length-1]||1;
+  renderList();renderRight();
+}
+
+function renderEmpty(){
+  document.getElementById('backdrop').style.opacity='0';
+  document.getElementById('rcontent').innerHTML=`<div class="empty"><div class="ei">🎬</div><div class="et">Dizi Seç</div><div class="es">Soldan bir dizi seç veya URL ekle</div></div>`;
+}
+
+function renderRight(){
+  if(!sel||!db[sel]){renderEmpty();return;}
+  const s=db[sel];
+  const bd=document.getElementById('backdrop');
+  if(s.backdrop){bd.style.backgroundImage=`url('${s.backdrop}')`;bd.style.opacity='1';}
+  else bd.style.opacity='0';
+
+  const sns=Object.keys(s.seasons).map(Number).sort((a,b)=>a-b);
+  if(!sns.includes(selSzn))selSzn=sns[sns.length-1]||1;
+
+  const{total,watched}=getStats(sel);
+  const pct=total>0?Math.round(watched/total*100):0;
+  const sd=s.seasons[selSzn]||{};
+  const newNums=Object.keys(s.newEps||{}).filter(x=>x.startsWith(`${selSzn}_`)).map(x=>+x.split('_')[1]);
+  const epNums=Object.keys(sd).filter(x=>x!=='_prevSeason').map(Number);
+  const maxEp=Math.max(0,...epNums,...newNums);
+  const seW=Object.entries(sd).filter(([k,v])=>k!=='_prevSeason'&&v).length;
+  const aired=isAired(sel);
+
+  // Resume button
+  let resumeSzn=null,resumeEp=null;
+  outer:for(const sn of sns){
+    const sd2=s.seasons[sn];const mx=Math.max(0,...Object.keys(sd2).filter(x=>x!=='_prevSeason').map(Number));
+    for(let e=1;e<=mx;e++){if(!sd2[e]){resumeSzn=sn;resumeEp=e;break outer;}}
+  }
+
+  const stars=[1,2,3,4,5].map(i=>`<span class="star ${i<=(s.rating||0)?'on':'off'}" onclick="setRating('${sel}',${i})">⭐</span>`).join('');
+
+  const tabs=sns.map(n=>{
+    const hn=sznHasNew(sel,n);
+    return`<div class="stab ${n===selSzn?'active':''} ${hn?'hn':''}" onclick="setSzn(${n})">S${n}${hn?' ●':''}</div>`;
+  }).join('')+`<div class="stab add" onclick="addSznDlg()">+ Sezon</div>`;
+
+  let grid='';
+  for(let e=1;e<=maxEp;e++){
+    const w=!!sd[e],isn=isNew(sel,selSzn,e)&&!w;
+    const hasNote=!!(s.epNotes&&s.epNotes[`${selSzn}_${e}`]);
+    grid+=`<div class="ec ${w?'w':''} ${isn?'nw':''}" onclick="toggleEp(${e})" title="${isn?'🟢 Yeni! ':''}Bölüm ${e}"><div class="newdot"></div><div class="echk">✓</div><div class="enum">${e}</div><div class="elbl">Bölüm</div>${hasNote?'<div class="enote-dot" style="display:block"></div>':''}</div>`;
+  }
+
+  document.getElementById('rcontent').innerHTML=`
+    <div class="rhdr">
+      <div class="rtitle">${s.tvmazeName||s.name} ${statusBadgeHtml(s.status)}</div>
+      ${s.network||s.status?`<div class="rtagline">${[s.network,s.status].filter(Boolean).join(' · ')}</div>`:''}
+      <div class="rstats">
+        <div class="rstat"><b>${watched}</b>/${total} bölüm</div>
+        <div class="progwrap"><div class="progfill" style="width:${pct}%"></div></div>
+        <div class="rstat"><b>%${pct}</b></div>
+        <div class="stars">${stars}</div>
+      </div>
+      ${s.overview?`<div style="font-size:11px;color:rgba(238,238,248,.45);margin-top:5px;max-width:500px;line-height:1.5;">${s.overview.slice(0,160)}${s.overview.length>160?'…':''}</div>`:''}
+    </div>
+    <div class="banner new-b ${aired?'show':''}"><div class="bdot"></div>${aired?`<b>${s.nextEp}</b> yayınlandı${s.nextEpName?` — "${s.nextEpName}"`:''}!`:`Sonraki: <b>${s.nextEp}</b>${s.nextEpDate?' · '+fmtDate(s.nextEpDate):''}${s.nextEpName?' — "'+s.nextEpName+'"':''}`}${s.nextEp?'':'<!-- empty -->'}</div>
+    <div class="stabs">${tabs}</div>
+    <div class="toolbar">
+      <span>Sezon ${selSzn} · ${seW}/${maxEp} izlendi</span>
+      ${resumeEp!==null?`<button class="tsm resume" onclick="doResume()">▶ ${resumeSzn!==selSzn?'S'+resumeSzn+' ':''}B${resumeEp}</button>`:''}
+      <button class="tsm g" onclick="markAll(true)">✅ Tümü</button>
+      <button class="tsm" onclick="markAll(false)">↩ Sıfırla</button>
+      <button class="tsm" onclick="addEpDlg()">+ Bölüm</button>
+      <button class="tsm arch-btn" onclick="toggleArchive('${sel}')">${s.archived?'↩ Arşivden Çıkar':'🗂 Arşivle'}</button>
+    </div>
+    <div class="egw"><div class="egrid">${grid}</div></div>
+    <div class="notes-area">
+      <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">📝 Dizi Notu</div>
+      <div class="notes-row">
+        <textarea id="notesTxt" placeholder="Bu dizi hakkında notlarını buraya yaz..." oninput="autoSaveNote()">${s.notes||''}</textarea>
+      </div>
+    </div>`;
+
+  // Banner show/hide fix
+  const nb=document.querySelector('.banner.new-b');
+  if(nb){nb.classList.toggle('show',aired&&!!s.nextEp);}
+}
+
+function setSzn(n){selSzn=n;renderRight();}
+
+function setRating(k,v){
+  db[k].rating=db[k].rating===v?0:v;
+  save();renderList();renderRight();
+}
+
+function autoSaveNote(){
+  if(!sel)return;
+  db[sel].notes=document.getElementById('notesTxt')?.value||'';
+  save();
+}
+
+function markAll(v){
+  if(!sel||!selSzn)return;
+  const s=db[sel].seasons[selSzn];
+  const mx=Math.max(0,...Object.keys(s).filter(x=>x!=='_prevSeason').map(Number));
+  for(let e=1;e<=mx;e++)s[e]=v;
+  save();renderList();renderRight();
+}
+
+function doResume(){
+  if(!sel)return;
+  const sns=Object.keys(db[sel].seasons).map(Number).sort((a,b)=>a-b);
+  for(const sn of sns){
+    const sd=db[sel].seasons[sn];
+    const mx=Math.max(0,...Object.keys(sd).filter(x=>x!=='_prevSeason').map(Number));
+    for(let e=1;e<=mx;e++){
+      if(!sd[e]){selSzn=sn;renderRight();
+        setTimeout(()=>{const cards=document.querySelectorAll('.ec');if(cards[e-1])cards[e-1].scrollIntoView({behavior:'smooth',block:'center'});},120);
+        return;
+      }
+    }
+  }
+  toast('🎉 Tüm bölümleri izlediniz!','ok');
+}
+
+function addSznDlg(){
+  const sns=Object.keys(db[sel].seasons).map(Number);
+  const next=sns.length?Math.max(...sns)+1:1;
+  const c=prompt(`Sezon ${next} için bölüm sayısı:`,'10');
+  if(!c||isNaN(+c))return;
+  db[sel].seasons[next]={};
+  for(let e=1;e<=+c;e++)db[sel].seasons[next][e]=false;
+  selSzn=next;save();renderList();renderRight();
+}
+
+function addEpDlg(){
+  const cur=Math.max(0,...Object.keys(db[sel].seasons[selSzn]||{}).filter(x=>x!=='_prevSeason').map(Number));
+  const v=prompt(`Sezon ${selSzn} son bölüm no:`,String(cur+1));
+  if(!v||isNaN(+v))return;
+  const s=db[sel].seasons[selSzn];
+  for(let e=cur+1;e<=+v;e++)if(s[e]===undefined)s[e]=false;
+  save();renderList();renderRight();
+}
+
+function toggleArchive(k){
+  db[k].archived=!db[k].archived;
+  save();
+  if(sel===k){sel=null;selSzn=null;renderEmpty();}
+  renderList();renderArchive();
+  toast(db[k].archived?`🗂 "${db[k].name}" arşivlendi`:`↩ "${db[k].name}" arşivden çıkarıldı`,'ok');
+}
+
+// ═══════════════════════════════════════
+// MAIN TABS
+// ═══════════════════════════════════════
+function showTab(id){
+  document.querySelectorAll('.mtab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('t-'+id).classList.add('active');
+  document.getElementById('page-'+id).classList.add('active');
+  if(id==='cal')renderCalendar();
+  if(id==='stat')renderStats();
+  if(id==='arch')renderArchive();
+}
+
+// ═══════════════════════════════════════
+// CALENDAR
+// ═══════════════════════════════════════
+function renderCalendar(){
+  const el=document.getElementById('calContent');
+  const today=new Date();today.setHours(0,0,0,0);
+  // Collect all episodes with airdates from the next 4 weeks + last 2 weeks
+  const start=new Date(today);start.setDate(start.getDate()-14);
+  const end=new Date(today);end.setDate(end.getDate()+28);
+
+  // Build date→episodes map
+  const map={};
+  for(const[k,s]of Object.entries(db)){
+    if(s.archived)continue;
+    const episodes=s.airingEps||[];
+    for(const ep of episodes){
+      const d=new Date(ep.d);d.setHours(0,0,0,0);
+      if(d<start||d>end)continue;
+      const key=ep.d;
+      if(!map[key])map[key]=[];
+      map[key].push({k,s:ep.s,e:ep.e,name:ep.n,showName:s.tvmazeName||s.name,watched:!!(s.seasons[ep.s]&&s.seasons[ep.s][ep.e])});
+    }
+  }
+
+  // Build 6-week grid
+  const weekStart=new Date(start);
+  weekStart.setDate(weekStart.getDate()-(weekStart.getDay()||7)+1); // Monday
+  const days=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
+  let html='';
+  let cur=new Date(weekStart);
+  while(cur<=end){
+    html+=`<div class="cal-week"><div class="cal-week-title">${cur.toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})} haftası</div><div class="cal-grid">`;
+    for(let d=0;d<7;d++){
+      const isToday=cur.getTime()===today.getTime();
+      const key=cur.toISOString().slice(0,10);
+      const eps=map[key]||[];
+      html+=`<div class="cal-day ${isToday?'today':''}">
+        <div class="cal-day-head">${days[d]}</div>
+        <div class="cal-day-num">${cur.getDate()}</div>
+        ${eps.length?eps.map(ep=>`<div class="cal-ep ${ep.watched?'watched':''}" onclick="goToEp('${ep.k}',${ep.s},${ep.e})" title="${ep.showName} S${pad(ep.s)}E${pad(ep.e)}${ep.name?' — '+ep.name:''}"><b>${ep.showName.split(' ')[0]}</b> S${pad(ep.s)}E${pad(ep.e)}</div>`).join(''):''}
+      </div>`;
+      cur.setDate(cur.getDate()+1);
+    }
+    html+='</div></div>';
+  }
+  if(!html)html='<div class="cal-empty">Takvim verisi yok — "Yeni Bölüm Tara" butonuna basın</div>';
+  el.innerHTML=html;
+}
+
+function goToEp(k,s,e){
+  showTab('main');sel=k;selSzn=s;renderList();renderRight();
+}
+
+// ═══════════════════════════════════════
+// STATS
+// ═══════════════════════════════════════
+function renderStats(){
+  const el=document.getElementById('statsContent');
+  const keys=Object.keys(db);
+  if(!keys.length){el.innerHTML='<div class="cal-empty">İstatistik için önce dizi ekleyin</div>';return;}
+
+  let totalEp=0,totalW=0;
+  const byShow=[];
+  for(const k of keys){
+    if(db[k].archived)continue;
+    const{total,watched}=getStats(k);
+    totalEp+=total;totalW+=watched;
+    byShow.push({k,name:db[k].tvmazeName||db[k].name,total,watched,pct:total?Math.round(watched/total*100):0,rating:db[k].rating||0,poster:db[k].poster});
+  }
+  const archCount=keys.filter(k=>db[k].archived).length;
+  const rated=byShow.filter(s=>s.rating>0).sort((a,b)=>b.rating-a.rating);
+  const mostWatched=[...byShow].sort((a,b)=>b.watched-a.watched).slice(0,8);
+  const pctSorted=[...byShow].sort((a,b)=>b.pct-a.pct).slice(0,8);
+  const maxW=mostWatched[0]?.watched||1;
+
+  const statCards=`<div class="stat-grid">
+    <div class="stat-card"><div class="val">${byShow.length}</div><div class="lbl">Aktif Dizi</div></div>
+    <div class="stat-card"><div class="val">${totalW}</div><div class="lbl">İzlenen Bölüm</div></div>
+    <div class="stat-card"><div class="val">${totalEp-totalW}</div><div class="lbl">Kalan Bölüm</div></div>
+    <div class="stat-card"><div class="val">${totalEp>0?Math.round(totalW/totalEp*100):0}%</div><div class="lbl">Genel Tamamlanma</div></div>
+    <div class="stat-card"><div class="val">${archCount}</div><div class="lbl">Arşivlenen Dizi</div></div>
+    <div class="stat-card"><div class="val" style="color:var(--accent2)">~${Math.round(totalW*42/60)}s</div><div class="lbl">Tahmini İzleme (42dk/bölüm)</div></div>
+  </div>`;
+
+  const mostWatchedBars=mostWatched.map(s=>`<div class="bar-row">
+    <div class="br-name">${s.name}</div>
+    <div class="bar-track"><div class="bar-fill" style="width:${Math.round(s.watched/maxW*100)}%"></div></div>
+    <div class="br-val">${s.watched}</div>
+  </div>`).join('');
+
+  const pctBars=pctSorted.map(s=>`<div class="bar-row">
+    <div class="br-name">${s.name}</div>
+    <div class="bar-track"><div class="bar-fill green" style="width:${s.pct}%"></div></div>
+    <div class="br-val">${s.pct}%</div>
+  </div>`).join('');
+
+  const ratedRows=rated.slice(0,10).map(s=>{
+    const init=s.name.split(' ').slice(0,2).map(w=>w[0]||'').join('').toUpperCase();
+    const img=s.poster?`<img class="ri" src="${s.poster}" style="display:block;width:28px;height:40px;">`:`<div class="ri">${init}</div>`;
+    return`<div class="rated-row">${img}<div style="flex:1"><div style="font-size:12px;font-weight:600;">${s.name}</div><div style="font-size:13px;margin-top:2px;">${'⭐'.repeat(s.rating)}${'☆'.repeat(5-s.rating)}</div></div><div style="font-size:11px;color:var(--muted)">${s.watched}/${s.total} bölüm</div></div>`;
+  }).join('');
+
+  el.innerHTML=statCards+`
+    <div class="stat-sec"><h3>EN ÇOK İZLENEN</h3>${mostWatchedBars}</div>
+    <div class="stat-sec"><h3>TAMAMLANMA ORANI</h3>${pctBars}</div>
+    ${rated.length?`<div class="stat-sec"><h3>PUANLADIKLARIM</h3>${ratedRows}</div>`:''}`;
+}
+
+// ═══════════════════════════════════════
+// ARCHIVE
+// ═══════════════════════════════════════
+function renderArchive(){
+  const list=document.getElementById('archList');
+  const keys=Object.keys(db).filter(k=>db[k].archived).sort((a,b)=>(db[a].tvmazeName||db[a].name).localeCompare(db[b].tvmazeName||db[b].name,'tr'));
+  document.getElementById('archCount').textContent=keys.length;
+  if(!keys.length){list.innerHTML='<div class="no-res">Arşiv boş</div>';return;}
+  list.innerHTML=keys.map(k=>{
+    const s=db[k],{total,watched}=getStats(k);
+    const init=s.name.split(' ').slice(0,2).map(w=>w[0]||'').join('').toUpperCase();
+    const thumb=s.poster?`<img class="sthumb" src="${s.poster}" onerror="this.style.display='none';this.nextSibling.style.display='flex'" loading="lazy"><div class="sthumb-i" style="display:none">${init}</div>`:`<div class="sthumb-i">${init}</div>`;
+    return`<div class="sitem arch-item ${selArch===k?'active':''}" onclick="selectArch('${k}')">
+      ${thumb}
+      <div class="sinfo">
+        <div class="sname">${s.tvmazeName||s.name}</div>
+        <div class="smeta">${watched}/${total} bölüm · ${'⭐'.repeat(s.rating||0)||'Puan yok'}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function selectArch(k){
+  selArch=k;renderArchiveDetail(k);renderArchive();
+}
+function archDelete(k){
+  if(!confirm('"'+(db[k]?.name||k)+'" silinsin mi?'))return;
+  delete db[k];save();selArch=null;renderArchive();
+  document.getElementById('archDetail').innerHTML='<div class="empty" style="flex:1;display:flex;"><div class="ei">🗂</div><div class="et">Arşiv Seç</div></div>';
+}
+
+function renderArchiveDetail(k){
+  const el=document.getElementById('archDetail');
+  const s=db[k];
+  const{total,watched}=getStats(k);
+  const pct=total>0?Math.round(watched/total*100):0;
+  const init=s.name.split(' ').slice(0,2).map(function(w){return w[0]||'';}).join('').toUpperCase();
+  const thumb=s.poster
+    ?'<img src="'+s.poster+'" style="width:80px;border-radius:8px;margin-right:16px;flex-shrink:0;">'
+    :'<div style="width:80px;height:116px;background:var(--panel2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:var(--disp);font-size:20px;color:var(--archive);margin-right:16px;flex-shrink:0;">'+init+'</div>';
+  const stars=[1,2,3,4,5].map(function(i){
+    return '<span class="star '+(i<=(s.rating||0)?'on':'off')+'" onclick="setRating(\''+k+'\','+i+');renderArchiveDetail(\''+k+'\');renderArchive()">⭐</span>';
+  }).join('');
+  const netStr=(s.network||s.status)?'<div style="font-size:11px;color:var(--muted);font-style:italic;margin-top:2px;">'+[s.network,s.status].filter(Boolean).join(' · ')+'</div>':'';
+  const overviewStr=s.overview?'<p style="font-size:12px;color:rgba(238,238,248,.5);line-height:1.6;margin-bottom:16px;">'+s.overview+'</p>':'';
+  const notesStr=s.notes?'<div style="background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:16px;font-size:12px;line-height:1.6;color:rgba(238,238,248,.7);">📝 '+s.notes+'</div>':'';
+  const sznRows=Object.keys(s.seasons).map(Number).sort(function(a,b){return a-b;}).map(function(sn){
+    const sd=s.seasons[sn];
+    const nums=Object.keys(sd).filter(function(x){return x!=='_prevSeason';}).map(Number);
+    const mx=nums.length?Math.max.apply(null,nums):0;
+    const sw=Object.entries(sd).filter(function(e){return e[0]!=='_prevSeason'&&e[1];}).length;
+    return '<div style="background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;"><span style="font-size:13px;font-weight:600;">Sezon '+sn+'</span><span style="font-size:11px;color:var(--muted);">'+sw+'/'+mx+' bölüm · '+(mx?Math.round(sw/mx*100):0)+'%</span></div>';
+  }).join('');
+  el.innerHTML='<div style="padding:20px;display:flex;flex-direction:column;height:100%;overflow-y:auto;">'
+    +'<div style="display:flex;align-items:flex-start;gap:0;margin-bottom:16px;">'+thumb
+    +'<div><div style="font-family:var(--disp);font-size:28px;letter-spacing:3px;">'+(s.tvmazeName||s.name)+'</div>'
+    +netStr
+    +'<div style="display:flex;gap:12px;align-items:center;margin-top:8px;"><div style="font-size:12px;color:var(--muted);"><b style="color:var(--text)">'+watched+'</b>/'+total+' bölüm · <b style="color:var(--accent)">'+pct+'%</b></div></div>'
+    +'<div class="stars" style="margin-top:8px;">'+stars+'</div>'
+    +'</div></div>'
+    +overviewStr+notesStr
+    +'<div style="display:flex;gap:8px;margin-bottom:16px;">'
+    +'<button class="btn-g" onclick="toggleArchive(\''+k+'\');showTab(\'main\')">↩ Arşivden Çıkar</button>'
+    +'<button class="btn-g" style="border-color:#ef4444;color:#ef4444;" onclick="archDelete(\''+k+'\')">🗑 Sil</button>'
+    +'</div>'
+    +'<div style="font-family:var(--disp);font-size:13px;letter-spacing:2px;color:var(--muted);margin-bottom:8px;">SEZONLAR</div>'
+    +sznRows+'</div>';
+}
+
+// ═══════════════════════════════════════
+// MODALS
+// ═══════════════════════════════════════
+function openBulk(){document.getElementById('bulkOv').classList.add('show');}
+function closeBulk(){document.getElementById('bulkOv').classList.remove('show');}
+function doBulk(){
+  const lines=document.getElementById('bulkTxt').value.split('\n');
+  let ok=0,fail=0;
+  for(const l of lines){const p=parseUrl(l.trim());if(p){addEp(p.slug,p.name,p.season,p.episode,true);ok++;}else if(l.trim())fail++;}
+  closeBulk();document.getElementById('bulkTxt').value='';
+  renderList();toast(`✅ ${ok} URL işlendi${fail?' · '+fail+' tanınamadı':''}`,'ok');
+}
+
+function openSave(){
+  const fn=`dizi-takip-${new Date().toISOString().slice(0,10)}.json`;
+  document.getElementById('saveName').value=fn;
+  document.getElementById('savePath').textContent=fn;
+  document.getElementById('saveOv').classList.add('show');
+}
+function closeSave(){document.getElementById('saveOv').classList.remove('show');}
+async function doSave(){
+  const fn=document.getElementById('saveName').value.trim()||'dizi-takip.json';
+  closeSave();
+  const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
+  if(window.showSaveFilePicker){
+    try{
+      const fh=await window.showSaveFilePicker({suggestedName:fn,types:[{description:'JSON',accept:{'application/json':['.json']}}]});
+      const w=await fh.createWritable();await w.write(blob);await w.close();
+      toast('💾 Kaydedildi','ok');return;
+    }catch(e){if(e.name==='AbortError')return;}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click();
+  toast('💾 İndirilenler klasörüne kaydedildi','ok');
+}
+
+function importJSON(){document.getElementById('importFile').click();}
+function handleImport(ev){
+  const file=ev.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const imp=JSON.parse(e.target.result);
+      const keys=Object.keys(imp);
+      if(!keys.length||typeof imp[keys[0]]?.seasons!=='object')throw new Error();
+      let added=0,merged=0;
+      for(const[k,v]of Object.entries(imp)){
+        if(!db[k]){db[k]=v;added++;}
+        else{
+          for(const[sn,eps]of Object.entries(v.seasons||{})){
+            if(!db[k].seasons[sn])db[k].seasons[sn]={};
+            for(const[ep,w]of Object.entries(eps)){if(db[k].seasons[sn][ep]===undefined)db[k].seasons[sn][ep]=w;}
+          }
+          merged++;
+        }
+      }
+      save();renderList();if(sel)renderRight();
+      toast(`📥 ${added} yeni + ${merged} birleştirildi`,'tl');
+    }catch(e){toast('❌ Geçersiz JSON dosyası');}
+  };
+  reader.readAsText(file);ev.target.value='';
+}
+
+function openSettings(){
+  document.getElementById('tmdbKey').value=cfg.tmdbKey||'';
+  document.getElementById('tmdbLang').value=cfg.lang||'tr-TR';
+  updateKeyStatus();
+  document.getElementById('settingsOv').classList.add('show');
+}
+function closeSettings(){document.getElementById('settingsOv').classList.remove('show');}
+function onKeyInput(){updateKeyStatus();}
+function updateKeyStatus(){
+  const v=document.getElementById('tmdbKey').value.trim();
+  const st=document.getElementById('keyStatus');
+  if(v.length>10){st.textContent='✓ Hazır';st.className='key-status ok';}
+  else{st.textContent='Girilmedi';st.className='key-status no';}
+}
+function saveSettings(){
+  cfg.tmdbKey=document.getElementById('tmdbKey').value.trim();
+  cfg.lang=document.getElementById('tmdbLang').value;
+  saveCfg();closeSettings();
+  toast('✅ Ayarlar kaydedildi','ok');
+}
+
+// ═══════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════
+let _tt;
+function toast(msg,type=''){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className=`toast show ${type}`;
+  clearTimeout(_tt);_tt=setTimeout(()=>t.className='toast',3400);
+}
+
+// ── PANEL TOGGLE (global — called from onclick) ──
+function togglePanel(){
+  const lp=document.getElementById('lpanel');
+  const btn=document.getElementById('lpanelToggle');
+  const collapsed=lp.classList.toggle('collapsed');
+  btn.textContent=collapsed?'›':'‹';
+  btn.title=collapsed?'Genişlet':'Daralt';
+  // clear inline width so CSS takes over
+  if(!collapsed)lp.style.width='';
+}
+
+// ═══════════════════════════════════════
+// INIT — wrapped in DOMContentLoaded so DOM is ready
+// ═══════════════════════════════════════
+document.addEventListener('DOMContentLoaded', function() {
+
+document.getElementById('urlInput').addEventListener('keydown',e=>{if(e.key==='Enter')addUrl();});
+document.getElementById('searchInput').addEventListener('keydown',e=>{if(e.key==='Escape')clearSearch();});
+document.getElementById('saveName').addEventListener('input',function(){document.getElementById('savePath').textContent=this.value||'dizi-takip.json';});
+
+const BOOKMARK_URLS=["https://www.dizibox.live/the-mysterious-benedict-society-2-sezon-8-bolum-izle/","https://yabancidizi.so/dizi/star-trek-discovery-izle-21/sezon-5/bolum-10","http://dizimag4.co/travelers/2-sezon-1-bolum-izle-dizi.html","http://sezonlukdizi.net/travelers/2-sezon-3-bolum.html","https://dizimag4.co/travelers/2-sezon-7-bolum-izle-dizi.html","http://dizipub.com/travelers-2-sezon-10-bolum/","http://dizipub.com/","http://dizimag4.co/mr-robot/3-sezon-1-bolum-izle-dizi.html","https://dizimag4.co/mr-robot/3-sezon-10-bolum-izle-dizi.html","http://dizimag4.co/inhumans/1-sezon-5-bolum-izle-dizi.html","https://dizimag4.co/inhumans/1-sezon-6-bolum-izle-dizi.html","https://dizimag4.co/inhumans/1-sezon-7-bolum-izle-dizi.html","https://dizimag4.co/inhumans/1-sezon-8-bolum-izle-dizi.html","http://dizimag4.co/gotham/4-sezon-5-bolum-izle-dizi.html","https://dizimag4.co/gotham/4-sezon-6-bolum-izle-dizi.html","https://dizimag4.co/gotham/4-sezon-7-bolum-izle-dizi.html","https://dizimag4.co/gotham/4-sezon-10-bolum-izle-dizi.html","https://dizimag4.co/gotham/4-sezon-11-bolum-izle-dizi.html","http://dizimag4.co/supernatural/13-sezon-2-bolum-izle-dizi.html","https://dizimag4.co/supernatural/13-sezon-3-bolum-izle-dizi.html","https://dizimag4.co/supernatural/13-sezon-4-bolum-izle-dizi.html","http://sezonlukdizi.net/supernatural/13-sezon-8-bolum.html","https://dizimag4.co/supernatural/13-sezon-9-bolum-izle-dizi.html","https://dizimag5.co/lucifer/3-sezon-11-bolum-izle-dizi.html","https://dizimag5.co/lucifer/3-sezon-12-bolum-izle-dizi.html","https://dizimag5.co/lucifer/3-sezon-13-bolum-izle-dizi.html","https://dizimag5.co/lucifer/3-sezon-14-bolum-izle-dizi.html","http://sezonlukdizi.net/the-gifted/1-sezon-4-bolum.html","http://sezonlukdizi.net/the-gifted/1-sezon-5-bolum.html","http://sezonlukdizi.net/the-gifted/1-sezon-6-bolum.html","http://sezonlukdizi.net/the-gifted/1-sezon-8-bolum.html","http://sezonlukdizi.net/the-gifted/1-sezon-10-bolum.html","https://dizimag5.co/the-gifted/1-sezon-11-bolum-izle-dizi.html","https://dizimag5.co/the-gifted/1-sezon-12-bolum-izle-dizi.html","http://www.dizist1.com/izle/stan-lee-sharp39-s-lucky-man-2-sezon-10-bolum?source=mailrutr","http://dizimag4.co/fear-the-walking-deadd/3-sezon-16-bolum-izle-dizi.html","http://www.dizist1.com/izle/hannibal-2-sezon-13-bolum","http://sezonlukdizi.net/vikings/4-sezon-20-bolum.html","https://dizimag4.co/stranger-things/2-sezon-9-bolum-izle-dizi.html","http://www.dizist1.com/izle/teen-wolf-6-sezon-20-bolum","https://dizimag4.co/future-man/1-sezon-8-bolum-izle-dizi.html","https://dizimag4.co/future-man/1-sezon-9-bolum-izle-dizi.html","https://dizimag4.co/van-helsing/2-sezon-8-bolum-izle-dizi.html","https://dizimag4.co/van-helsing/2-sezon-9-bolum-izle-dizi.html","http://sezonlukdizi.net/the-flash/4-sezon-8-bolum.html","http://sezonlukdizi.net/z-nation/1-sezon-9-bolum.html","http://sezonlukdizi.net/supergirl/3-sezon-8-bolum.html","https://dizimag5.co/taken/2-sezon-3-bolum-izle-dizi.html","https://dizimag5.co/beyond/2-sezon-3-bolum-izle-dizi.html","https://dizimag5.co/altered-carbon/1-sezon-10-bolum-izle-dizi.html","https://dizimag5.co/counterpart/1-sezon-3-bolum-izle-dizi.html","http://sezonlukdizi.net/young-sheldon/1-sezon-13-bolum.html","https://sezonlukdizi2.com/debris/1-sezon-13-bolum.html","https://www.turkanime.co/video/one-piece-1048-bolum","https://diziwatch.net/one-piece-1-sezon-1106-bolum/","https://www.diziyo.cx/bolum/harrow-3-sezon-10-bolum-izle/","https://yabancidizi.so/dizi/foundation-izle-21/sezon-3/bolum-10","https://www.diziyo.site/bolum/3-body-problem-1-sezon-8-bolum-izle/","https://dizirix.net/dizi/halo-izle2/sezon-2/bolum-8","https://yabancidizi.pro/dizi/s-w-a-t-izle-6/sezon-7/bolum-13","https://dizirix.net/dizi/superman-lois/sezon-3/bolum-13","https://dizilla10.com/tulsa-king-2-sezon-10-bolum-c01","https://yabancidizi.tv/dizi/the-ark/sezon-2/bolum-12","https://yabancidizi.so/dizi/star-trek-strange-new-worlds-izle-2/sezon-3/bolum-10","https://yabancidizi.tv/dizi/silo-izle-2/sezon-2/bolum-10","https://www.hdfilmcehennemi.nl/dizi/the-eternaut/sezon-1/bolum-6/","https://www.hdfilmcehennemi.nl/dizi/yukleme-izle-2/sezon-3/bolum-8-hd4/","https://yabancidizi.so/dizi/a-knight-of-the-seven-kingdoms/sezon-1/bolum-6","https://yabancidizi.so/dizi/the-pendragon-cycle-rise-of-the-merlin/sezon-1/bolum-5"];
+
+if(Object.keys(db).length===0){
+  let n=0;
+  for(const u of BOOKMARK_URLS){const p=parseUrl(u);if(p){addEp(p.slug,p.name,p.season,p.episode,true);n++;}}
+  renderList();renderEmpty();
+  toast('\u{1F4E5} '+n+' b\u00f6l\u00fcm y\u00fcklendi \u2014 taranıyor...','tl');
+  setTimeout(scanAll,900);
+}else{
+  renderList();renderEmpty();
+  setTimeout(scanAll,600);
+}
+
+// ── PANEL RESIZE ──────────────────────────────
+(function initResize(){
+  const lp=document.getElementById('lpanel');
+  const handle=document.getElementById('lpanelHandle');
+  if(!lp||!handle)return;
+  let dragging=false,startX=0,startW=0;
+
+  handle.addEventListener('mousedown',function(e){
+    dragging=true;
+    startX=e.clientX;
+    startW=lp.offsetWidth;
+    handle.classList.add('dragging');
+    lp.style.transition='none'; // disable transition while dragging
+    document.body.style.cursor='col-resize';
+    document.body.style.userSelect='none';
+    e.preventDefault();
+  });
+
+  document.addEventListener('mousemove',function(e){
+    if(!dragging)return;
+    const delta=e.clientX-startX;
+    const newW=Math.min(400,Math.max(50,startW+delta));
+    lp.style.width=newW+'px';
+    // auto-collapse visual when very narrow
+    lp.classList.toggle('collapsed',newW<90);
+    document.getElementById('lpanelToggle').textContent=newW<90?'›':'‹';
+  });
+
+  document.addEventListener('mouseup',function(){
+    if(!dragging)return;
+    dragging=false;
+    handle.classList.remove('dragging');
+    lp.style.transition='';
+    document.body.style.cursor='';
+    document.body.style.userSelect='';
+  });
+})();
+
+}); // end DOMContentLoaded
+</script>
+</body>
+</html>
